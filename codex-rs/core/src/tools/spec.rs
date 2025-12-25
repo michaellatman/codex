@@ -3,6 +3,8 @@ use crate::client_common::tools::ToolSpec;
 use crate::features::Feature;
 use crate::features::Features;
 use crate::models_manager::model_family::ModelFamily;
+use crate::tools::handlers::ENTER_PLAN_MODE_TOOL;
+use crate::tools::handlers::EXIT_PLAN_MODE_TOOL;
 use crate::tools::handlers::PLAN_TOOL;
 use crate::tools::handlers::apply_patch::create_apply_patch_freeform_tool;
 use crate::tools::handlers::apply_patch::create_apply_patch_json_tool;
@@ -981,6 +983,8 @@ pub(crate) fn build_specs(
     mcp_tools: Option<HashMap<String, mcp_types::Tool>>,
 ) -> ToolRegistryBuilder {
     use crate::tools::handlers::ApplyPatchHandler;
+    use crate::tools::handlers::EnterPlanModeHandler;
+    use crate::tools::handlers::ExitPlanModeHandler;
     use crate::tools::handlers::GrepFilesHandler;
     use crate::tools::handlers::ListDirHandler;
     use crate::tools::handlers::McpHandler;
@@ -999,6 +1003,8 @@ pub(crate) fn build_specs(
     let shell_handler = Arc::new(ShellHandler);
     let unified_exec_handler = Arc::new(UnifiedExecHandler);
     let plan_handler = Arc::new(PlanHandler);
+    let enter_plan_mode_handler = Arc::new(EnterPlanModeHandler);
+    let exit_plan_mode_handler = Arc::new(ExitPlanModeHandler);
     let apply_patch_handler = Arc::new(ApplyPatchHandler);
     let view_image_handler = Arc::new(ViewImageHandler);
     let mcp_handler = Arc::new(McpHandler);
@@ -1043,6 +1049,12 @@ pub(crate) fn build_specs(
 
     builder.push_spec(PLAN_TOOL.clone());
     builder.register_handler("update_plan", plan_handler);
+
+    // Plan mode tools for complex task planning with user approval
+    builder.push_spec(ENTER_PLAN_MODE_TOOL.clone());
+    builder.push_spec(EXIT_PLAN_MODE_TOOL.clone());
+    builder.register_handler("enter_plan_mode", enter_plan_mode_handler);
+    builder.register_handler("exit_plan_mode", exit_plan_mode_handler);
 
     if let Some(apply_patch_tool_type) = &config.apply_patch_tool_type {
         match apply_patch_tool_type {

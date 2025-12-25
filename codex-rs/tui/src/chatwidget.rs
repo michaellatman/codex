@@ -2063,6 +2063,10 @@ impl ChatWidget {
                 }
             },
             EventMsg::PlanUpdate(update) => self.on_plan_update(update),
+            // Plan mode events - not fully supported in legacy TUI, just log them
+            EventMsg::PlanModeEntered(_) | EventMsg::PlanApprovalRequest(_) => {
+                // Plan mode requires tui2 for full support
+            }
             EventMsg::ExecApprovalRequest(ev) => {
                 // For replayed events, synthesize an empty id (these should not occur).
                 self.on_exec_approval_request(id.unwrap_or_default(), ev)

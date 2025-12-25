@@ -1619,6 +1619,9 @@ async fn submission_loop(sess: Arc<Session>, config: Arc<Config>, rx_sub: Receiv
             Op::PatchApproval { id, decision } => {
                 handlers::patch_approval(&sess, id, decision).await;
             }
+            Op::PlanApproval { plan_id, decision } => {
+                handlers::plan_approval(&sess, plan_id, decision).await;
+            }
             Op::AddToHistory { text } => {
                 handlers::add_to_history(&sess, &config, text).await;
             }
@@ -1862,6 +1865,33 @@ mod handlers {
                 sess.interrupt_task().await;
             }
             other => sess.notify_approval(&id, other).await,
+        }
+    }
+
+    pub async fn plan_approval(
+        sess: &Arc<Session>,
+        plan_id: String,
+        decision: codex_protocol::plan_tool::PlanDecision,
+    ) {
+        use codex_protocol::plan_tool::PlanDecision;
+
+        // Convert the plan decision to a user message that will be sent to the model
+        let message = match decision {
+            PlanDecision::Approved => {
+                format!("[Plan Approved (id: {})] The user has approved your plan. Proceed with implementation.", plan_id)
+            }
+            PlanDecision::Feedback { message } => {
+                format!("[Plan Feedback (id: {})] The user has provided feedback on your plan:\n\n{}\n\nPlease revise your plan based on this feedback and call exit_plan_mode again with the updated plan.", plan_id, message)
+            }
+            PlanDecision::Rejected => {
+                format!("[Plan Rejected (id: {})] The user has rejected your plan. Please acknowledge this and ask how they would like to proceed.", plan_id)
+            }
+        };
+
+        // Inject the plan approval response as user input
+        let items = vec![UserInput::Text { text: message }];
+        if sess.inject_input(items).await.is_err() {
+            info!("Could not inject plan approval response into running task (no active task)");
         }
     }
 

@@ -4,6 +4,7 @@ mod list_dir;
 mod mcp;
 mod mcp_resource;
 mod plan;
+mod plan_mode;
 mod read_file;
 mod shell;
 mod test_sync;
@@ -11,6 +12,8 @@ mod unified_exec;
 mod view_image;
 
 pub use plan::PLAN_TOOL;
+pub use plan_mode::ENTER_PLAN_MODE_TOOL;
+pub use plan_mode::EXIT_PLAN_MODE_TOOL;
 
 pub use apply_patch::ApplyPatchHandler;
 pub use grep_files::GrepFilesHandler;
@@ -18,6 +21,8 @@ pub use list_dir::ListDirHandler;
 pub use mcp::McpHandler;
 pub use mcp_resource::McpResourceHandler;
 pub use plan::PlanHandler;
+pub use plan_mode::EnterPlanModeHandler;
+pub use plan_mode::ExitPlanModeHandler;
 pub use read_file::ReadFileHandler;
 pub use shell::ShellCommandHandler;
 pub use shell::ShellHandler;

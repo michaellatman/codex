@@ -90,6 +90,7 @@ use crate::bottom_pane::BottomPane;
 use crate::bottom_pane::BottomPaneParams;
 use crate::bottom_pane::CancellationEvent;
 use crate::bottom_pane::InputResult;
+use crate::bottom_pane::PlanApprovalOverlay;
 use crate::bottom_pane::SelectionAction;
 use crate::bottom_pane::SelectionItem;
 use crate::bottom_pane::SelectionViewParams;
@@ -138,6 +139,8 @@ use codex_core::protocol::SandboxPolicy;
 use codex_file_search::FileMatch;
 use codex_protocol::openai_models::ModelPreset;
 use codex_protocol::openai_models::ReasoningEffort as ReasoningEffortConfig;
+use codex_protocol::plan_tool::PlanApprovalRequestEvent;
+use codex_protocol::plan_tool::PlanModeEnteredEvent;
 use codex_protocol::plan_tool::UpdatePlanArgs;
 use strum::IntoEnumIterator;
 
@@ -806,6 +809,30 @@ impl ChatWidget {
 
     fn on_plan_update(&mut self, update: UpdatePlanArgs) {
         self.add_to_history(history_cell::new_plan_update(update));
+    }
+
+    fn on_plan_mode_entered(&mut self, ev: PlanModeEnteredEvent) {
+        // Display a message that plan mode has been entered
+        let mut lines = vec![Line::from(vec![
+            "• ".cyan(),
+            "Entered plan mode".bold(),
+        ])];
+        if let Some(desc) = &ev.description {
+            lines.push(Line::from(vec!["  ".into(), desc.clone().dim()]));
+        }
+        self.add_to_history(PlainHistoryCell::new(lines));
+    }
+
+    fn on_plan_approval_request(&mut self, ev: PlanApprovalRequestEvent) {
+        // Show the plan approval overlay
+        let overlay = PlanApprovalOverlay::new(
+            ev.plan_id,
+            ev.plan,
+            ev.summary,
+            self.app_event_tx.clone(),
+        );
+        self.bottom_pane.show_view(Box::new(overlay));
+        self.request_redraw();
     }
 
     fn on_exec_approval_request(&mut self, id: String, ev: ExecApprovalRequestEvent) {
@@ -1866,6 +1893,8 @@ impl ChatWidget {
                 }
             },
             EventMsg::PlanUpdate(update) => self.on_plan_update(update),
+            EventMsg::PlanModeEntered(ev) => self.on_plan_mode_entered(ev),
+            EventMsg::PlanApprovalRequest(ev) => self.on_plan_approval_request(ev),
             EventMsg::ExecApprovalRequest(ev) => {
                 // For replayed events, synthesize an empty id (these should not occur).
                 self.on_exec_approval_request(id.unwrap_or_default(), ev)

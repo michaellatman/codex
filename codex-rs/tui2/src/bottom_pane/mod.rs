@@ -21,6 +21,8 @@ mod approval_overlay;
 pub(crate) use approval_overlay::ApprovalOverlay;
 pub(crate) use approval_overlay::ApprovalRequest;
 mod bottom_pane_view;
+mod plan_approval_overlay;
+pub(crate) use plan_approval_overlay::PlanApprovalOverlay;
 mod chat_composer;
 mod chat_composer_history;
 mod command_popup;

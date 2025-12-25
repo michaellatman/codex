@@ -21,6 +21,9 @@ use crate::models::ResponseItem;
 use crate::num_format::format_with_separators;
 use crate::openai_models::ReasoningEffort as ReasoningEffortConfig;
 use crate::parse_command::ParsedCommand;
+use crate::plan_tool::PlanApprovalRequestEvent;
+use crate::plan_tool::PlanDecision;
+use crate::plan_tool::PlanModeEnteredEvent;
 use crate::plan_tool::UpdatePlanArgs;
 use crate::user_input::UserInput;
 use codex_utils_absolute_path::AbsolutePathBuf;
@@ -212,6 +215,14 @@ pub enum Op {
 
     /// Request to shut down codex instance.
     Shutdown,
+
+    /// Approve or provide feedback on a proposed plan
+    PlanApproval {
+        /// The id of the plan we are responding to
+        plan_id: String,
+        /// The user's decision on the plan
+        decision: PlanDecision,
+    },
 
     /// Execute a user-initiated one-off shell command (triggered by "!cmd").
     ///
@@ -647,6 +658,12 @@ pub enum EventMsg {
     SkillsUpdateAvailable,
 
     PlanUpdate(UpdatePlanArgs),
+
+    /// Agent has entered plan mode - exploring and designing implementation
+    PlanModeEntered(PlanModeEnteredEvent),
+
+    /// Agent is requesting approval for a proposed plan
+    PlanApprovalRequest(PlanApprovalRequestEvent),
 
     TurnAborted(TurnAbortedEvent),
 
