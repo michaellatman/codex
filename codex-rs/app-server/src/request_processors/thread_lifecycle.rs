@@ -2,8 +2,6 @@ use super::*;
 use crate::extensions::send_thread_warning;
 use codex_protocol::config_types::MultiAgentMode;
 
-pub(super) const THREAD_UNLOADING_DELAY: Duration = Duration::from_secs(30 * 60);
-
 #[derive(Clone)]
 pub(super) struct ListenerTaskContext {
     pub(super) thread_manager: Arc<ThreadManager>,
@@ -18,7 +16,7 @@ pub(super) struct ListenerTaskContext {
 }
 
 struct UnloadingState {
-    delay: Duration,
+    delay: Option<Duration>,
     has_subscribers_rx: watch::Receiver<bool>,
     has_subscribers: (bool, Instant),
     thread_status_rx: watch::Receiver<ThreadStatus>,
@@ -29,7 +27,7 @@ impl UnloadingState {
     async fn new(
         listener_task_context: &ListenerTaskContext,
         thread_id: ThreadId,
-        delay: Duration,
+        delay: Option<Duration>,
     ) -> Option<Self> {
         let has_subscribers_rx = listener_task_context
             .thread_state_manager
@@ -54,9 +52,10 @@ impl UnloadingState {
     }
 
     fn unloading_target(&self) -> Option<Instant> {
+        let delay = self.delay?;
         match (self.has_subscribers, self.is_active) {
             ((false, has_no_subscribers_since), (false, is_inactive_since)) => {
-                Some(std::cmp::max(has_no_subscribers_since, is_inactive_since) + self.delay)
+                Some(std::cmp::max(has_no_subscribers_since, is_inactive_since) + delay)
             }
             _ => None,
         }
@@ -218,10 +217,11 @@ pub(super) async fn ensure_listener_task_running(
     thread_state: Arc<Mutex<ThreadState>>,
 ) -> Result<(), JSONRPCErrorError> {
     let (cancel_tx, mut cancel_rx) = oneshot::channel();
+    let config = conversation.config().await;
     let Some(mut unloading_state) = UnloadingState::new(
         &listener_task_context,
         conversation_id,
-        THREAD_UNLOADING_DELAY,
+        config.thread_unloading_delay,
     )
     .await
     else {
@@ -229,7 +229,6 @@ pub(super) async fn ensure_listener_task_running(
             "thread {conversation_id} is closing; retry after the thread is closed"
         )));
     };
-    let config = conversation.config().await;
     let environments = conversation.environment_selections().await;
     let watch_registration = listener_task_context
         .skills_watcher

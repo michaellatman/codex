@@ -5725,6 +5725,12 @@
       "description": "Suppress warnings about unstable (under development) features.",
       "type": "boolean"
     },
+    "thread_unloading_delay_minutes": {
+      "description": "Number of minutes an idle thread remains loaded after its last client disconnects. Defaults to 30 minutes. Set to 0 to disable automatic thread unloading.",
+      "format": "uint64",
+      "minimum": 0.0,
+      "type": "integer"
+    },
     "tool_output_token_limit": {
       "description": "Token budget applied when storing tool/function outputs in the context manager.",
       "format": "uint",

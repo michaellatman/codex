@@ -219,6 +219,46 @@ async fn load_config_normalizes_relative_cwd_override() -> std::io::Result<()> {
     Ok(())
 }
 
+async fn load_thread_unloading_delay(
+    thread_unloading_delay_minutes: Option<u64>,
+) -> std::io::Result<Option<Duration>> {
+    let codex_home = tempdir()?;
+    let config = Config::load_from_base_config_with_overrides(
+        ConfigToml {
+            thread_unloading_delay_minutes,
+            ..Default::default()
+        },
+        ConfigOverrides::default(),
+        codex_home.abs(),
+    )
+    .await?;
+    Ok(config.thread_unloading_delay)
+}
+
+#[tokio::test]
+async fn thread_unloading_delay_defaults_to_30_minutes() -> std::io::Result<()> {
+    assert_eq!(
+        load_thread_unloading_delay(None).await?,
+        Some(Duration::from_secs(30 * 60)),
+    );
+    Ok(())
+}
+
+#[tokio::test]
+async fn thread_unloading_delay_accepts_custom_minutes() -> std::io::Result<()> {
+    assert_eq!(
+        load_thread_unloading_delay(Some(75)).await?,
+        Some(Duration::from_secs(75 * 60)),
+    );
+    Ok(())
+}
+
+#[tokio::test]
+async fn thread_unloading_delay_zero_disables_unloading() -> std::io::Result<()> {
+    assert_eq!(load_thread_unloading_delay(Some(0)).await?, None);
+    Ok(())
+}
+
 #[tokio::test]
 async fn test_toml_parsing() {
     let history_with_persistence = r#"

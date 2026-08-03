@@ -297,6 +297,10 @@ pub struct ConfigToml {
     /// Default: `300000` (5 minutes).
     pub background_terminal_max_timeout: Option<u64>,
 
+    /// Number of minutes an idle thread remains loaded after its last client disconnects.
+    /// Defaults to 30 minutes. Set to 0 to disable automatic thread unloading.
+    pub thread_unloading_delay_minutes: Option<u64>,
+
     /// Deprecated: ignored.
     #[schemars(skip)]
     pub js_repl_node_path: Option<AbsolutePathBuf>,

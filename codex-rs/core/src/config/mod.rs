@@ -127,6 +127,7 @@ use std::io::ErrorKind;
 use std::path::Path;
 use std::path::PathBuf;
 use std::sync::Arc;
+use std::time::Duration;
 
 use crate::config::permissions::BUILT_IN_READ_ONLY_PROFILE;
 use crate::config::permissions::BUILT_IN_WORKSPACE_PROFILE;
@@ -1038,6 +1039,10 @@ pub struct Config {
     /// Maximum poll window for background terminal output (`write_stdin`), in milliseconds.
     /// Default: `300000` (5 minutes).
     pub background_terminal_max_timeout: u64,
+
+    /// How long an idle thread remains loaded after its last client disconnects.
+    /// `None` disables automatic thread unloading.
+    pub thread_unloading_delay: Option<Duration>,
 
     /// Compatibility-only settings retained for legacy `ghost_snapshot`
     /// config loading.
@@ -3731,6 +3736,11 @@ impl Config {
             .background_terminal_max_timeout
             .unwrap_or(DEFAULT_MAX_BACKGROUND_TERMINAL_TIMEOUT_MS)
             .max(MIN_EMPTY_YIELD_TIME_MS);
+        let thread_unloading_delay = match cfg.thread_unloading_delay_minutes {
+            Some(0) => None,
+            Some(minutes) => Some(Duration::from_secs(minutes.saturating_mul(60))),
+            None => Some(Duration::from_secs(30 * 60)),
+        };
 
         let ghost_snapshot = {
             let mut config = GhostSnapshotConfig::default();
@@ -4152,6 +4162,7 @@ impl Config {
             code_mode,
             use_experimental_unified_exec_tool,
             background_terminal_max_timeout,
+            thread_unloading_delay,
             ghost_snapshot,
             multi_agent_v2,
             token_budget,
